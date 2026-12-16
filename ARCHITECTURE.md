@@ -83,7 +83,7 @@ field of 64 bytes or more is crossed 16 bytes at a time to the next `\0` or `\1`
 ## PathParser
 
 The path parser runs in two passes because a Xapiand path packs several optional
-pieces into one string: a path, optionally `path@host` naming a node, a last-segment id,
+pieces into one string: a path, a last-segment id,
 an optional `{...}` field selector, and an optional `:command` suffix.
 
 `init()` scans **backward** from the end. Going right-to-left is what makes the
@@ -94,12 +94,11 @@ records offsets and lengths for the id, the command, and the selector, and
 stops at the `/` that begins the last segment.
 
 `next()` then scans **forward** over what is left in front of the id. By default
-that span is the path (`State::PTH`); if it hits an `@`, everything before it is
-the path and everything after is the host (`State::HST`). Each call yields one
+that span is the path (`State::PTH`); an `@` is an ordinary path byte. Each call yields one
 segment and advances; when there is nothing left it returns `State::END`. The
 forward scan clamps its end to whichever of the command / selector / id offsets
 the backward pass found, so the two passes never overlap. With 64 bytes or more
-left it first crosses them 16 bytes at a time to the first `\0`, `,` or `@`.
+left it first crosses them 16 bytes at a time to the first `\0` or `,`.
 
 `has_pth()` answers whether there is a real path in front of the id, command, or
 selector, which the caller uses to decide whether a path component is present at

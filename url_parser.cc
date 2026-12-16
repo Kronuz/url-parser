@@ -1006,8 +1006,7 @@ QueryParser::get()
 
 PathParser::PathParser()
 	: off(nullptr), len_pth(0),
-	  off_pth(nullptr), len_hst(0),
-	  off_hst(nullptr), len_slc(0),
+	  off_pth(nullptr), len_slc(0),
 	  off_slc(nullptr), len_id(0),
 	  off_id(nullptr), len_cmd(0),
 	  off_cmd(nullptr) { }
@@ -1030,8 +1029,6 @@ PathParser::rewind() noexcept
 	off = path.data();
 	len_pth = 0;
 	off_pth = nullptr;
-	len_hst = 0;
-	off_hst = nullptr;
 }
 
 
@@ -1253,16 +1250,11 @@ PathParser::init(std::string_view p)
 URL_PARSER_ALIGN PathParser::State
 PathParser::next()
 {
-	char cn;
-	size_t length;
 	const char *ni = path.data();
 	const char *nf = ni + path.size();
-	const char *n0, *n1 = nullptr;
-	State state;
+	const char *n0, *n1;
 
-	// Then goes forward, looking for endpoints:
-	state = State::PTH;
-	off_hst = nullptr;
+	// Goes forward, looking for the end of the path ('\0' or ','); '@' is an ordinary byte:
 	n0 = n1 = off;
 	if (off_cmd != nullptr && off_cmd < nf) {
 		nf = off_cmd - 1;
@@ -1280,61 +1272,15 @@ PathParser::next()
 		return State::END;
 	}
 
-	// A long path (64 bytes or more): go to the first byte that ends it or starts the host, 16 bytes at a time.
-	if (n1 >= ni && nf - n1 >= 64) { n1 = find_byte3<'\0', ',', '@'>(n1, nf); }
+	// A long path (64 bytes or more): go to the first byte that ends it, 16 bytes at a time.
+	if (n1 >= ni && nf - n1 >= 64) { n1 = find_byte3<'\0', ',', ','>(n1, nf); }
 
-	cn = '\xff';
-	while (true) {
-		cn = (n1 >= nf || n1 < ni) ? '\0' : *n1;
+	while (n1 < nf && n1 >= ni && *n1 != '\0' && *n1 != ',') { ++n1; }
 
-		switch (cn) {
-			case '\0':
-			case ',':
-				switch (state) {
-					case State::PTH:
-						assert(n1 >= n0);
-						length = n1 - n0;
-						off_pth = n0;
-						len_pth = length;
-						off = ++n1;
-						return state;
-					case State::HST:
-						assert(n1 >= n0);
-						length = n1 - n0;
-						if (length == 0u) {
-							return State::INVALID_HST;
-						}
-						off_hst = n0;
-						len_hst = length;
-						off = ++n1;
-						return state;
-					default:
-						break;
-				}
-				break;
-
-			case '@':
-				switch (state) {
-					case State::PTH:
-						assert(n1 >= n0);
-						length = n1 - n0;
-						off_pth = n0;
-						len_pth = length;
-						state = State::HST;
-						n0 = n1 + 1;
-						break;
-					default:
-						break;
-				}
-				break;
-
-			default:
-				break;
-		}
-		++n1;
-	}
-
-	return state;
+	off_pth = n0;
+	len_pth = n1 - n0;
+	off = ++n1;
+	return State::PTH;
 }
 
 
@@ -1365,14 +1311,6 @@ PathParser::get_pth()
 {
 	if (off_pth == nullptr) { return ""; }
 	return std::string_view(off_pth - path.data() + path_decoded.data(), len_pth);
-}
-
-
-std::string_view
-PathParser::get_hst()
-{
-	if (off_hst == nullptr) { return ""; }
-	return std::string_view(off_hst - path.data() + path_decoded.data(), len_hst);
 }
 
 

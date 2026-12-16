@@ -4,7 +4,7 @@
 //   cmake -B build && cmake --build build && ./build/url_parser_demo
 //
 // It walks the three pieces of the API: urldecode, QueryParser over a query
-// string, and PathParser over a path (showing the id / path / command / host
+// string, and PathParser over a path (showing the id / path / command
 // split and the normalize_path collapsing of ".." and "//").
 #include <cstdio>
 #include <cstring>
@@ -45,16 +45,15 @@ int main() {
 	// --- PathParser ---
 	std::printf("\nPathParser:\n");
 	for (const char* path : {"type/id", "/path/to/doc", "a/../b", "x//y",
-	                         "type/id:count", "host@type/id"}) {
+	                         "type/id:count", "a@b/id"}) {
 		PathParser pp;
 		pp.init(path);
 		std::string id(pp.get_id());
 		std::string cmd(pp.get_cmd());
 		auto state = pp.next();
 		std::string pth(pp.get_pth());
-		std::string hst(pp.get_hst());
-		std::printf("  %-16s pth='%s' id='%s' cmd='%s' hst='%s'\n",
-			path, pth.c_str(), id.c_str(), cmd.c_str(), hst.c_str());
+		std::printf("  %-16s pth='%s' id='%s' cmd='%s'\n",
+			path, pth.c_str(), id.c_str(), cmd.c_str());
 		(void)state;
 	}
 

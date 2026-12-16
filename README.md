@@ -7,18 +7,18 @@ Part of [Kronuz C++ Libraries](https://github.com/Kronuz/cpp-libraries), a colle
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
 
 URL path and query parsing for C++20: percent-decode a buffer, read query
-parameters by name, and split a request path into its path, host, id, field
+parameters by name, and split a request path into its path, id, field
 selector, and `:command`. For HTTP servers that route on structured paths.
 
-![url-parser: a path splits into path, host, id, and command; query keys are read on demand](docs/url-parser.svg)
+![url-parser: a path splits into path, id, and command; query keys are read on demand](docs/url-parser.svg)
 
 ## ✨ Highlights
 
 - **`urldecode`**: `%NN` escapes and `+` decoded, with remappable separators.
 - **`QueryParser`**: seek a key with `next("name")`, read its decoded value with
   `get()`; bare flags have an empty value.
-- **`PathParser`**: the last segment is the id; `:command`, `{field,selector}`,
-  and `path@host` are split off for you.
+- **`PathParser`**: the last segment is the id; `:command`, and `{field,selector}`
+  are split off for you.
 - **Normalized first.** `//` collapses, `.` is dropped and `..` removes the component before
   it, so an absolute path cannot climb above its root; a relative path keeps the `..` it
   cannot remove (`../a` stays).

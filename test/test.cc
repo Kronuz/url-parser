@@ -4,10 +4,11 @@
 //   * urldecode()   percent-decoding, "+" -> space, the encoded passthrough.
 //   * QueryParser   init/next/get over a "k=v&k2=v2" query string.
 //   * PathParser    the backward scan (id, command, selector) and the forward
-//                   scan (path, host), plus the inlined normalize_path behavior
+//                   scan (path), plus the inlined normalize_path behavior
 //                   that collapses "a/../b" and "x//y" before parsing.
 //
 // Build via CMake: cmake -B build && cmake --build build && ctest --test-dir build
+#undef NDEBUG  // the asserts below are the test: keep them in every build type
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -161,11 +162,11 @@ static void test_path_normalize() {
 
 
 // ---------------------------------------------------------------------------
-// PathParser, command and host: ":cmd" is split off as the command and the
-// "host@type/id" form splits the host out in the forward scan.
+// PathParser, command and '@': ":cmd" is split off as the command and an
+// '@' is an ordinary path byte.
 // ---------------------------------------------------------------------------
 
-static void test_path_command_and_host() {
+static void test_path_command_and_at() {
 	// "type/id:count": ":count" is the command, "id" the id, "type" the path.
 	// A fresh PathParser per parse: init() does not reset a prior parse's
 	// command / selector offsets, so each case gets its own instance.
@@ -179,17 +180,26 @@ static void test_path_command_and_host() {
 		assert(sv(pp.get_pth()) == "type");
 	}
 
-	// "host@type/id": the forward scan reports a host. id is still "id".
+	// "a@b/c": the '@' is a path byte; the path is "a@b" and the id "c".
 	{
 		PathParser pp;
-		pp.init("host@type/id");
-		assert(sv(pp.get_id()) == "id");
-		assert(pp.next() == PathParser::State::HST);
-		assert(sv(pp.get_hst()) == "type");
-		assert(sv(pp.get_pth()) == "host");
+		pp.init("a@b/c");
+		assert(sv(pp.get_id()) == "c");
+		assert(pp.next() == PathParser::State::PTH);
+		assert(sv(pp.get_pth()) == "a@b");
+		assert(pp.next() == PathParser::State::END);
 	}
 
-	std::printf("PathParser command/host OK: ':cmd' split, '@host' split\n");
+	// '@' at the start, the end, doubled, and past the 64-byte fast path: the path keeps every one.
+	for (std::string pth : {std::string("@"), std::string("a@"), std::string("a@@b"), std::string(70, 'x') + "@y", "@" + std::string(80, 'x')}) {
+		PathParser pp;
+		pp.init(pth + "/z");
+		assert(sv(pp.get_id()) == "z");
+		assert(pp.next() == PathParser::State::PTH);
+		assert(sv(pp.get_pth()) == pth);
+	}
+
+	std::printf("PathParser command/'@' OK: ':cmd' split, '@' is a path byte\n");
 }
 
 
@@ -250,7 +260,7 @@ int main() {
 	test_query_parser();
 	test_path_basic();
 	test_path_normalize();
-	test_path_command_and_host();
+	test_path_command_and_at();
 	test_boundaries();
 	std::printf("all url_parser tests passed\n");
 	return 0;

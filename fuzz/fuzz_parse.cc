@@ -61,7 +61,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 	for (int i = 0; i < 8 && st != PathParser::State::END && st < PathParser::State::INVALID_STATE; ++i) {
 		st = pp.next();
 		(void)pp.get_pth();
-		(void)pp.get_hst();
 	}
 	return 0;
 }

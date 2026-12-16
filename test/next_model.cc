@@ -84,15 +84,10 @@ static PathParser::State
 ref_path_next(PathParser& p)
 {
 	using State = PathParser::State;
-	char cn;
-	size_t length;
 	const char* ni = p.path.data();
 	const char* nf = ni + p.path.size();
-	const char *n0, *n1 = nullptr;
-	State state;
+	const char *n0, *n1;
 
-	state = State::PTH;
-	p.off_hst = nullptr;
 	n0 = n1 = p.off;
 	if (p.off_cmd != nullptr && p.off_cmd < nf) { nf = p.off_cmd - 1; }
 	if (p.off_slc != nullptr && p.off_slc < nf) { nf = p.off_slc - 1; }
@@ -100,49 +95,15 @@ ref_path_next(PathParser& p)
 	if (nf < ni) { nf = ni; }
 	if (n1 > nf) { return State::END; }
 
-	cn = '\xff';
 	while (true) {
-		cn = (n1 >= nf || n1 < ni) ? '\0' : *n1;
-		switch (cn) {
-			case '\0':
-			case ',':
-				switch (state) {
-					case State::PTH:
-						length = n1 - n0;
-						p.off_pth = n0;
-						p.len_pth = length;
-						p.off = ++n1;
-						return state;
-					case State::HST:
-						length = n1 - n0;
-						if (length == 0u) { return State::INVALID_HST; }
-						p.off_hst = n0;
-						p.len_hst = length;
-						p.off = ++n1;
-						return state;
-					default:
-						break;
-				}
-				break;
-			case '@':
-				switch (state) {
-					case State::PTH:
-						length = n1 - n0;
-						p.off_pth = n0;
-						p.len_pth = length;
-						state = State::HST;
-						n0 = n1 + 1;
-						break;
-					default:
-						break;
-				}
-				break;
-			default:
-				break;
-		}
+		const char cn = (n1 >= nf || n1 < ni) ? '\0' : *n1;
+		if (cn == '\0' || cn == ',') { break; }
 		++n1;
 	}
-	return state;
+	p.off_pth = n0;
+	p.len_pth = n1 - n0;
+	p.off = ++n1;
+	return State::PTH;
 }
 
 static long calls = 0;
@@ -203,24 +164,18 @@ check_path(const std::string& raw)
 	p.init(raw);
 	for (int step = 0; step < 6; ++step) {
 		const char* off0 = p.off;
-		const char* hst0 = p.off_hst;
-		const size_t lh0 = p.len_hst;
 		const char* pth0 = p.off_pth;
 		const size_t lp0 = p.len_pth;
 		const auto got = p.next();
 		const char* off1 = p.off;
-		const char* hst1 = p.off_hst;
-		const size_t lh1 = p.len_hst;
 		const char* pth1 = p.off_pth;
 		const size_t lp1 = p.len_pth;
 		p.off = off0;
-		p.off_hst = hst0;
-		p.len_hst = lh0;
 		p.off_pth = pth0;
 		p.len_pth = lp0;
 		const auto want = ref_path_next(p);
 		CHECK(got == want);
-		CHECK(p.off == off1 && p.off_hst == hst1 && p.len_hst == lh1 && p.off_pth == pth1 && p.len_pth == lp1);
+		CHECK(p.off == off1 && p.off_pth == pth1 && p.len_pth == lp1);
 		++calls;
 		if (want == PathParser::State::END || want >= PathParser::State::INVALID_STATE) { break; }
 	}
@@ -240,7 +195,7 @@ int main() {
 			check_query(s, rng);
 		}
 	}
-	// Paths: '@' starts a host, ',' ends one, '/' and letters between, a zero byte now and then.
+	// Paths: ',' ends one, '@' is a path byte, '/' and letters between, a zero byte now and then.
 	for (size_t len = 0; len <= 300; ++len) {
 		for (int rep = 0; rep < 16; ++rep) {
 			std::string s = "/" + make_buffer(rng, len, std::string("/@,/", 4), rng() % (len + 1));

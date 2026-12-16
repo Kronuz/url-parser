@@ -85,17 +85,13 @@ public:
 		NCM,
 		ID,
 		PTH,
-		HST,
 		END,
 		INVALID_STATE,
-		INVALID_NSP,
-		INVALID_HST
+		INVALID_NSP
 	};
 
 	size_t len_pth;
 	const char *off_pth;
-	size_t len_hst;
-	const char *off_hst;
 	size_t len_slc;
 	const char *off_slc;
 	size_t len_id;
@@ -113,7 +109,6 @@ public:
 	bool has_pth() noexcept;
 
 	std::string_view get_pth();
-	std::string_view get_hst();
 	std::string_view get_id();
 	std::string_view get_slc();
 	std::string_view get_cmd();

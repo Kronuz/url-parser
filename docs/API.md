@@ -24,16 +24,15 @@ class QueryParser {
 
 ```cpp
 class PathParser {
-    enum class State : uint8_t { /* PTH, HST, CMD, SLC, END, ... */ };
+    enum class State : uint8_t { /* PTH, CMD, SLC, END, ... */ };
 
     void  clear() noexcept;
     void  rewind() noexcept;
     State init(std::string_view p);  // backward scan: id, command, selector
-    State next();                    // forward scan: path, host
+    State next();                    // forward scan: path
     bool  has_pth() noexcept;
 
     std::string_view get_pth();      // leading path
-    std::string_view get_hst();      // host: the part after "@" in "path@host"
     std::string_view get_id();       // last segment
     std::string_view get_slc();      // {...} field selector
     std::string_view get_cmd();      // ":command" suffix
@@ -42,8 +41,7 @@ class PathParser {
 
 `init()` runs a single backward pass to peel off the id, the `:command`, and
 any `{...}` selector. `next()` then runs forward over what is left, yielding the
-path (`State::PTH`) or, for a `path@host` segment, the host
-(`State::HST`, with the part before `@` as the path), and returns `State::END` when there is nothing more.
+path (`State::PTH`; an `@` is an ordinary path byte) and returns `State::END` when there is nothing more.
 
 ## Caveats
 

@@ -177,7 +177,7 @@ Keep any change reconcilable with upstream as a plain edit on top of those delta
   the same way or `get_*()` will return garbage.
 - **PathParser scans backward then forward.** `init()` goes right-to-left to peel
   the id, `:command`, and `{...}` selector off the tail; `next()` goes
-  left-to-right for the path and host. The forward pass clamps its end to the
+  left-to-right for the path. The forward pass clamps its end to the
   offsets the backward pass found so they never overlap. Don't merge them into
   one pass; the two-pass split is what makes every trailing piece optional.
 - **`normalize_path` runs before parsing.** `PathParser::init` calls
@@ -249,7 +249,7 @@ Keep any change reconcilable with upstream as a plain edit on top of those delta
   `'='` / `'&'`, you'll misread it. The literal value is recovered from the
   second (normally decoded) buffer.
 - **`get_*()` returns an empty `string_view` when the component is absent.** A
-  missing id / host / command / selector is reported as an empty view (offset
+  missing id / command / selector is reported as an empty view (offset
   `nullptr`), not as a parse error. Callers distinguish "absent" via the
   returned `State` and `has_pth()`.
 - **`next(name, n)` takes an explicit length.** The `QueryParser::next` overload
